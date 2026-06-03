@@ -1,0 +1,80 @@
+# AethronOps Stack Manifest
+# Generated automatically — do not edit
+---
+stack:
+  type: app-service-sql
+  tier: production
+  version: "3.0.0"
+  generator: aethronops
+
+infrastructure:
+  location: francecentral
+  region_short: frc
+  provider: azurerm ~> 4.0
+
+compliance:
+  frameworks: [CAF, DOCS, GITHUB, MCSB, NIS2, PRICING, REGISTRY, RGPD, WAF]
+  frameworks_count: 9
+
+value_summary:
+  avm_bricks: 12
+  security_features: 4
+  private_endpoints: 2
+  environments: 3
+  includes:
+    - Private Endpoints
+    - Key Vault
+    - Managed Identity
+    - Backup Vault
+
+bricks:
+  count: 12
+  list:
+    - name: resource-group
+      ref: resource-group
+      avm: Azure/avm-res-resources-resourcegroup/azurerm
+      version: ~> 0.2
+    - name: log-analytics
+      ref: log-analytics
+      avm: Azure/avm-res-operationalinsights-workspace/azurerm
+      version: ~> 0.4
+    - name: managed-identity
+      ref: managed-identity
+      avm: Azure/avm-res-managedidentity-userassignedidentity/azurerm
+      version: ~> 0.3
+    - name: key-vault
+      ref: key-vault
+      avm: Azure/avm-res-keyvault-vault/azurerm
+      version: ~> 0.10
+    - name: storage-account
+      ref: storage-account
+      avm: Azure/avm-res-storage-storageaccount/azurerm
+      version: ~> 0.2
+    - name: app-service-plan
+      ref: app-service-plan
+      avm: native
+      version: n/a
+    - name: app-service
+      ref: app-service
+      avm: Azure/avm-res-web-site/azurerm
+      version: 0.21.0
+    - name: sql-database
+      ref: sql-database
+      avm: Azure/avm-res-sql-server/azurerm
+      version: 0.1.6
+    - name: application-insights
+      ref: application-insights
+      avm: Azure/avm-res-insights-component/azurerm
+      version: 0.3.0
+    - name: backup-vault
+      ref: backup-vault
+      avm: Azure/avm-res-recoveryservices-vault/azurerm
+      version: 0.3.2
+    - name: private-endpoint-kv
+      ref: private-endpoint
+      avm: Azure/avm-res-network-privateendpoint/azurerm
+      version: 0.2.0
+    - name: private-endpoint-storage
+      ref: private-endpoint
+      avm: Azure/avm-res-network-privateendpoint/azurerm
+      version: 0.2.0

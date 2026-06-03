@@ -1,0 +1,39 @@
+# ============================================================
+# BACKEND CONFIGURATION — Remote State Storage
+# ============================================================
+# To use remote state:
+#   1. Copy this file to backend.tf
+#   2. Create the storage account and container in Azure
+#   3. Run: terraform init -migrate-state
+#
+# Benefits of remote state:
+#   - Team collaboration (shared state)
+#   - State locking (prevents concurrent modifications)
+#   - Encryption at rest
+#   - Audit trail
+# ============================================================
+
+terraform {
+  backend "azurerm" {
+    resource_group_name  = "rg-terraform-state"       # TODO: Your state RG
+    storage_account_name = "stterraformstate"          # TODO: Your state storage account
+    container_name       = "tfstate"                   # TODO: Your state container
+    key                  = "container-apps-sql/production/terraform.tfstate"
+  }
+}
+
+# ============================================================
+# To create the state storage account, run these Azure CLI commands:
+#
+# az group create --name rg-terraform-state --location francecentral
+# az storage account create \
+#   --name stterraformstate \
+#   --resource-group rg-terraform-state \
+#   --location francecentral \
+#   --sku Standard_LRS \
+#   --encryption-services blob \
+#   --min-tls-version TLS1_2
+# az storage container create \
+#   --name tfstate \
+#   --account-name stterraformstate
+# ============================================================

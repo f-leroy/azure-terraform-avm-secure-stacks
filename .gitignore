@@ -1,0 +1,31 @@
+# Terraform local state and cache
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+
+# Generated plan files
+*.tfplan
+*.tfplan.json
+
+# Override files
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# CLI configuration overrides
+.terraformrc
+terraform.rc
+
+# Local secrets
+.env
+*.tfvars.local
+secrets.auto.tfvars
+
+# OS / IDE
+.DS_Store
+.idea/
+.vscode/
+*.swp

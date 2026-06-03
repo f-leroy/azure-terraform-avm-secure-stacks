@@ -1,0 +1,174 @@
+# ──────────────────────────────────────────────────────────────────
+# AethronOps — Deploy container-apps-mongodb (prod)
+# ──────────────────────────────────────────────────────────────────
+# Two-job workflow with proper plan-then-approve UX:
+#   1. plan   — runs automatically on push, uploads plan artifact + summary
+#   2. apply  — requires manual GitHub Environment approval,
+#                downloads and applies the plan produced by job 1
+#
+# Setup required (one-time): see README-GITHUB-OIDC.md
+# ──────────────────────────────────────────────────────────────────
+
+name: Deploy container-apps-mongodb (prod)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**.tf'
+      - 'envs/prod.tfvars'
+      - '.github/workflows/deploy-prod.yml'
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: deploy-container-apps-mongodb-prod
+  cancel-in-progress: false
+
+env:
+  TF_IN_AUTOMATION: "true"
+  ARM_USE_OIDC: "true"
+  ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+  ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+  ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+jobs:
+  plan:
+    name: Terraform plan (prod)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Guard — remote state configured
+        run: |
+          if [ ! -f backend.tf ]; then
+            echo '::error file=backend.tf::backend.tf is missing — remote state is MANDATORY for CI/CD.'
+            echo '    Fix: cp backend.tf.example backend.tf, fill placeholders, commit, push.'
+            exit 1
+          fi
+          if grep -q 'stterraformstate\|rg-terraform-state' backend.tf; then
+            echo '::error file=backend.tf::backend.tf still contains placeholder values.'
+            exit 1
+          fi
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.12.0"
+
+      - name: Azure Login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Terraform init
+        run: terraform init -input=false
+
+      - name: Terraform fmt
+        run: terraform fmt -recursive
+
+      - name: Terraform validate
+        run: terraform validate
+
+      - name: NAT Gateway drift check
+        continue-on-error: true
+        run: |
+          set +e
+          RG=$(grep -oE 'existing_resource_group_name\s*=\s*"[^"]+"' envs/*.tfvars | head -1 | cut -d'"' -f2)
+          [ -z "$RG" ] && RG=$(grep -oE '^project_name\s*=\s*"[^"]+"' envs/*.tfvars | head -1 | cut -d'"' -f2)
+          [ -z "$RG" ] && { echo 'No RG detected, skipping'; exit 0; }
+          if az group show -n "$RG" --query id -o tsv 2>/dev/null >/dev/null; then
+            az network vnet list -g "$RG" --query '[0].subnets[].{subnet:name,nat:natGateway.id}' -o table || true
+          fi
+
+      - name: Terraform plan
+        run: |
+          terraform plan \
+            -var-file=envs/prod.tfvars \
+            -out=tfplan.bin \
+            -input=false
+
+      - name: Upload plan artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tfplan-${{ github.sha }}
+          path: |
+            tfplan.bin
+            .terraform.lock.hcl
+          retention-days: 30
+
+      - name: Plan summary (review before approving apply)
+        run: |
+          echo '## Terraform plan — review BEFORE approving apply' >> $GITHUB_STEP_SUMMARY
+          echo '' >> $GITHUB_STEP_SUMMARY
+          echo '```hcl' >> $GITHUB_STEP_SUMMARY
+          terraform show -no-color tfplan.bin | head -500 >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          echo '' >> $GITHUB_STEP_SUMMARY
+          echo '---' >> $GITHUB_STEP_SUMMARY
+          echo '**Next step:** go to Actions → this run → approve the `production` environment to trigger the apply job.' >> $GITHUB_STEP_SUMMARY
+
+  apply:
+    name: Terraform apply (prod — requires approval)
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 120  # baseline can take 60-90 min (Redis 25 min + PE)
+    environment:
+      name: production
+      # Reviewers configured on the GitHub Environment gate this job.
+      # Approval happens AFTER the plan job publishes its summary.
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Guard — remote state configured
+        run: |
+          if [ ! -f backend.tf ]; then
+            echo '::error file=backend.tf::backend.tf is missing — remote state is MANDATORY for CI/CD.'
+            echo '    Fix: cp backend.tf.example backend.tf, fill placeholders, commit, push.'
+            exit 1
+          fi
+          if grep -q 'stterraformstate\|rg-terraform-state' backend.tf; then
+            echo '::error file=backend.tf::backend.tf still contains placeholder values.'
+            exit 1
+          fi
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.12.0"
+
+      - name: Azure Login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Terraform init
+        run: terraform init -input=false
+
+      - name: Download plan artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: tfplan-${{ github.sha }}
+
+      - name: Terraform apply (using reviewed plan)
+        run: terraform apply -auto-approve -parallelism=3 tfplan.bin
+
+      - name: Apply summary
+        if: always()
+        run: |
+          echo '## Terraform apply result' >> $GITHUB_STEP_SUMMARY
+          echo '' >> $GITHUB_STEP_SUMMARY
+          if [ -f terraform.tfstate ]; then
+            terraform state list >> $GITHUB_STEP_SUMMARY 2>&1 || true
+          fi

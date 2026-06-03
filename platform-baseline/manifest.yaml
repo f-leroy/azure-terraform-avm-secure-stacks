@@ -1,0 +1,137 @@
+# AethronOps Stack Manifest
+# Generated automatically — do not edit
+---
+stack:
+  type: platform-baseline
+  tier: production
+  version: "3.0.0"
+  generator: aethronops
+
+infrastructure:
+  location: francecentral
+  region_short: frc
+  provider: azurerm ~> 4.0
+
+compliance:
+  frameworks: [CAF, DOCS, GITHUB, MCSB, NIS2, PRICING, REGISTRY, RGPD, WAF]
+  frameworks_count: 9
+
+value_summary:
+  avm_bricks: 26
+  security_features: 5
+  private_endpoints: 2
+  environments: 3
+  includes:
+    - Private Endpoints
+    - Network Security Groups
+    - Key Vault
+    - Managed Identity
+    - Backup Vault
+
+bricks:
+  count: 26
+  list:
+    - name: resource-group
+      ref: resource-group
+      avm: Azure/avm-res-resources-resourcegroup/azurerm
+      version: ~> 0.2
+    - name: log-analytics
+      ref: log-analytics
+      avm: Azure/avm-res-operationalinsights-workspace/azurerm
+      version: ~> 0.4
+    - name: managed-identity
+      ref: managed-identity
+      avm: Azure/avm-res-managedidentity-userassignedidentity/azurerm
+      version: ~> 0.3
+    - name: key-vault
+      ref: key-vault
+      avm: Azure/avm-res-keyvault-vault/azurerm
+      version: ~> 0.10
+    - name: backup-vault
+      ref: backup-vault
+      avm: Azure/avm-res-recoveryservices-vault/azurerm
+      version: 0.3.2
+    - name: virtual-network
+      ref: virtual-network
+      avm: Azure/avm-res-network-virtualnetwork/azurerm
+      version: 0.17.1
+    - name: nat-gateway
+      ref: nat-gateway
+      avm: Azure/avm-res-network-natgateway/azurerm
+      version: ~> 0.3
+    - name: network-security-group-app
+      ref: network-security-group
+      avm: Azure/avm-res-network-networksecuritygroup/azurerm
+      version: 0.5.1
+    - name: network-security-group-pe
+      ref: network-security-group
+      avm: Azure/avm-res-network-networksecuritygroup/azurerm
+      version: 0.5.1
+    - name: network-security-group-data
+      ref: network-security-group
+      avm: Azure/avm-res-network-networksecuritygroup/azurerm
+      version: 0.5.1
+    - name: route-table
+      ref: route-table
+      avm: Azure/avm-res-network-routetable/azurerm
+      version: ~> 0.3
+    - name: private-dns-zone-kv
+      ref: private-dns-zone
+      avm: Azure/avm-res-network-privatednszone/azurerm
+      version: ~> 0.1
+    - name: private-dns-zone-blob
+      ref: private-dns-zone
+      avm: Azure/avm-res-network-privatednszone/azurerm
+      version: ~> 0.1
+    - name: private-dns-zone-psql
+      ref: private-dns-zone
+      avm: Azure/avm-res-network-privatednszone/azurerm
+      version: ~> 0.1
+    - name: private-dns-zone-redis
+      ref: private-dns-zone
+      avm: Azure/avm-res-network-privatednszone/azurerm
+      version: ~> 0.1
+    - name: redis-cache
+      ref: redis-cache
+      avm: Azure/avm-res-cache-redis/azurerm
+      version: ~> 0.4
+    - name: private-endpoint-kv
+      ref: private-endpoint
+      avm: Azure/avm-res-network-privateendpoint/azurerm
+      version: 0.2.0
+    - name: private-endpoint-redis
+      ref: private-endpoint
+      avm: Azure/avm-res-network-privateendpoint/azurerm
+      version: 0.2.0
+    - name: private-dns-zone-mysql
+      ref: private-dns-zone
+      avm: Azure/avm-res-network-privatednszone/azurerm
+      version: ~> 0.1
+    - name: private-dns-zone-sql
+      ref: private-dns-zone
+      avm: Azure/avm-res-network-privatednszone/azurerm
+      version: ~> 0.1
+    - name: private-dns-zone-cosmos
+      ref: private-dns-zone
+      avm: Azure/avm-res-network-privatednszone/azurerm
+      version: ~> 0.1
+    - name: private-dns-zone-acr
+      ref: private-dns-zone
+      avm: Azure/avm-res-network-privatednszone/azurerm
+      version: ~> 0.1
+    - name: private-dns-zone-mongo
+      ref: private-dns-zone
+      avm: Azure/avm-res-network-privatednszone/azurerm
+      version: ~> 0.1
+    - name: security-contact
+      ref: security-contact
+      avm: native
+      version: n/a
+    - name: defender-plans
+      ref: defender-plans
+      avm: native
+      version: n/a
+    - name: subscription-diagnostic
+      ref: subscription-diagnostic
+      avm: native
+      version: n/a
