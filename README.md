@@ -89,31 +89,28 @@ Each stack’s `INSTALL.md` walks through every variable, the prerequisites (Ent
 
 ## Architecture (per stack)
 
-```
-┌──────────────────────────────────────────────────────────────────────┐
-│  Resource Group (CAF-named, tagged, resource-locked)                 │
-│                                                                      │
-│  ┌────────────────┐   ┌────────────────┐   ┌────────────────┐        │
-│  │ Virtual Net    │──▶│ Private DNS    │   │ NAT Gateway    │        │
-│  │ + NSG + UDR    │   │ Zones          │   │ + Public IP    │        │
-│  └───────┬────────┘   └────────────────┘   └────────────────┘        │
-│          │                                                            │
-│  ┌───────▼────────┐   ┌────────────────┐   ┌────────────────┐        │
-│  │ App Service /  │   │ Database       │   │ Key Vault      │        │
-│  │ Container App  │◀─▶│ (PG/SQL/Cosmos │◀─▶│ (PE, RBAC,     │        │
-│  │ (System+UAMI)  │   │ /Mongo)        │   │ Soft-delete)   │        │
-│  └───────┬────────┘   └───────┬────────┘   └───────┬────────┘        │
-│          │                    │                    │                  │
-│          ▼                    ▼                    ▼                  │
-│  ┌──────────────────────────────────────────────────────────┐         │
-│  │ Log Analytics Workspace (diag settings on every resource)│         │
-│  │ Application Insights (workspace-based)                   │         │
-│  │ Audit Storage Account (WORM 365d, PE, RBAC only)         │         │
-│  │ Backup Vault (geo-redundant, immutable policies)         │         │
-│  └──────────────────────────────────────────────────────────┘         │
-│                                                                      │
-│  Policy Assignments: TLS 1.2 min | HTTPS-only | Deny public IP | Tag │
-└──────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+  ENTRA(["Entra ID &mdash; passwordless<br/>User-assigned MI &middot; DB admin group"])
+  subgraph RG["Resource Group &middot; CAF-named &middot; tagged &middot; resource-locked"]
+    subgraph NET["Private network &middot; VNet &middot; NSG &middot; Private DNS &middot; NAT"]
+      APP["App Service / Container App<br/>System + User MI"]
+      DB[("Database<br/>PostgreSQL &middot; SQL &middot; Cosmos &middot; Mongo<br/><i>public access disabled</i>")]
+      KV["Key Vault<br/><i>Private Endpoint &middot; RBAC &middot; soft-delete</i>"]
+      APP -->|"Private Endpoint"| DB
+      APP --> KV
+    end
+    subgraph OBS["Observability &amp; audit"]
+      LA["Log Analytics + App Insights"]
+      ST["Audit Storage &middot; WORM 365d"]
+      BK["Backup Vault &middot; geo-redundant &middot; immutable"]
+    end
+    NET -. "diagnostics &middot; auditing" .-> LA
+    DB -. "PITR 35d &middot; LTR P5Y" .-> BK
+    LA -. "export" .-> ST
+  end
+  ENTRA -. "token (no secret)" .-> APP
+  POL["Azure Policy &mdash; TLS 1.2 &middot; HTTPS-only &middot; deny public IP &middot; require tags"] -. "enforced on" .-> RG
 ```
 
 ---
